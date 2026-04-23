@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Führerschein Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161921;
+    --surface2: #1e2230;
+    --border: #2a2f42;
+    --pass: #22d07a;
+    --pass-dim: #0f3d24;
+    --fail: #ff4d6d;
+    --fail-dim: #3d0f1a;
+    --gold: #f5c842;
+    --gold-dim: #3d3010;
+    --text: #e8eaf2;
+    --text-dim: #7a8099;
+    --accent: #6c8bff;
+    --radius: 18px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+    padding-bottom: 32px;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 28px 20px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  header h1 span { color: var(--accent); }
+  header p { color: var(--text-dim); font-size: 0.8rem; font-family: 'DM Mono', monospace; letter-spacing: 0.05em; }
+
+  /* ── Sections ── */
+  section { padding: 0 16px; margin-bottom: 20px; }
+  .section-title {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    padding-left: 2px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── Streak Banner ── */
+  .streak-banner {
+    background: linear-gradient(135deg, #1a1e2e 0%, #0f1420 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .streak-banner::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 140px; height: 140px;
+    background: radial-gradient(circle, rgba(108,139,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .streak-item { display: flex; flex-direction: column; gap: 4px; }
+  .streak-label { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); font-family: 'DM Mono', monospace; }
+  .streak-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.6rem;
+    line-height: 1;
+    color: var(--pass);
+  }
+  .streak-value.record { color: var(--gold); }
+  .streak-value.days { color: var(--accent); }
+  .streak-motivation {
+    grid-column: 1 / -1;
+    background: rgba(108,139,255,0.08);
+    border: 1px solid rgba(108,139,255,0.2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    color: var(--accent);
+    text-align: center;
+    font-weight: 600;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Big Buttons ── */
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .btn-main {
+    border: none;
+    border-radius: var(--radius);
+    padding: 22px 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.12s, box-shadow 0.12s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .btn-main:active { transform: scale(0.96); }
+  .btn-main .btn-icon { font-size: 2rem; line-height: 1; }
+  .btn-pass {
+    background: var(--pass);
+    color: #062014;
+    box-shadow: 0 8px 32px rgba(34,208,122,0.28);
+  }
+  .btn-fail {
+    background: var(--fail);
+    color: #200612;
+    box-shadow: 0 8px 32px rgba(255,77,109,0.28);
+  }
+
+  /* ── Stats Cards ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-card.wide { grid-column: span 3; }
+  .stat-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.9rem;
+    line-height: 1;
+  }
+  .stat-num.pass { color: var(--pass); }
+  .stat-num.fail { color: var(--fail); }
+  .stat-num.neutral { color: var(--text); }
+  .stat-num.pct { color: var(--gold); }
+  .stat-lbl { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); font-family: 'DM Mono', monospace; }
+
+  /* ── Bar Chart ── */
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 12px 12px;
+  }
+  .chart-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 80px;
+  }
+  .bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .bar-inner {
+    width: 100%;
+    border-radius: 5px 5px 0 0;
+    background: var(--pass);
+    opacity: 0.85;
+    transition: height 0.4s ease;
+    min-height: 4px;
+    position: relative;
+  }
+  .bar-inner.has-fail { background: linear-gradient(to top, var(--fail) 0%, var(--pass) 100%); }
+  .bar-date { font-size: 0.58rem; color: var(--text-dim); font-family: 'DM Mono', monospace; text-align: center; white-space: nowrap; }
+  .bar-count { font-size: 0.62rem; color: var(--text-dim); font-family: 'DM Mono', monospace; }
+
+  /* ── Last Result ── */
+  .last-result {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .last-result .lr-label { font-size: 0.7rem; color: var(--text-dim); font-family: 'DM Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+  .last-result .lr-status { font-size: 1.1rem; font-weight: 700; }
+  .last-result .lr-time { font-size: 0.72rem; color: var(--text-dim); font-family: 'DM Mono', monospace; }
+
+  /* ── History List ── */
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 340px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .history-list::-webkit-scrollbar { width: 3px; }
+  .history-list::-webkit-scrollbar-track { background: transparent; }
+  .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  .hist-item {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-left: 3px solid transparent;
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateY(-6px); } to { opacity:1; transform:none; } }
+  .hist-item.pass { border-left-color: var(--pass); }
+  .hist-item.fail { border-left-color: var(--fail); }
+  .hist-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .hist-item.pass .hist-dot { background: var(--pass); }
+  .hist-item.fail .hist-dot { background: var(--fail); }
+  .hist-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .hist-status { font-size: 0.85rem; font-weight: 700; }
+  .hist-item.pass .hist-status { color: var(--pass); }
+  .hist-item.fail .hist-status { color: var(--fail); }
+  .hist-dt { font-size: 0.65rem; color: var(--text-dim); font-family: 'DM Mono', monospace; }
+  .hist-idx { font-size: 0.6rem; color: var(--text-dim); font-family: 'DM Mono', monospace; }
+
+  /* ── Day Summary ── */
+  .day-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .day-item {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .day-date { font-size: 0.78rem; font-family: 'DM Mono', monospace; color: var(--text); }
+  .day-chip {
+    font-size: 0.68rem;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 99px;
+    font-weight: 500;
+  }
+  .day-chip.total { background: var(--surface2); color: var(--text-dim); }
+  .day-chip.pass { background: var(--pass-dim); color: var(--pass); }
+  .day-chip.fail { background: var(--fail-dim); color: var(--fail); }
+
+  /* ── Action Buttons ── */
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .btn-action {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-dim);
+    border-radius: var(--radius-sm);
+    padding: 13px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn-action:active { background: var(--surface2); }
+  .btn-action.danger { color: var(--fail); border-color: var(--fail-dim); }
+  .btn-action.undo { color: var(--accent); border-color: rgba(108,139,255,0.2); }
+
+  /* ── Empty ── */
+  .empty { text-align: center; padding: 28px 16px; color: var(--text-dim); font-size: 0.8rem; font-family: 'DM Mono', monospace; }
+
+  /* ── Divider ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 0 16px 20px; }
+
+  /* ── Ripple ── */
+  @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+  .ripple-host { position: relative; overflow: hidden; }
+  .ripple-wave {
+    position: absolute;
+    border-radius: 50%;
+    width: 60px; height: 60px;
+    margin-top: -30px; margin-left: -30px;
+    background: rgba(255,255,255,0.25);
+    animation: ripple 0.5s linear forwards;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Führerschein<span>.</span></h1>
+  <p>PROBEPRÜFUNGS-TRACKER</p>
+</header>
+
+<!-- Streak Banner -->
+<section>
+  <div class="section-title">Streak</div>
+  <div class="streak-banner">
+    <div class="streak-item">
+      <span class="streak-label">Aktuelle Streak</span>
+      <span class="streak-value" id="cur-streak">0</span>
+    </div>
+    <div class="streak-item">
+      <span class="streak-label">Rekord aller Zeiten</span>
+      <span class="streak-value record" id="max-streak">0</span>
+    </div>
+    <div class="streak-item">
+      <span class="streak-label">Tages-Streak</span>
+      <span class="streak-value days" id="day-streak">0</span>
+    </div>
+    <div class="streak-item">
+      <span class="streak-label">Letztes Ergebnis</span>
+      <div class="streak-value" id="last-result-mini" style="font-size:1.2rem;padding-top:6px">—</div>
+    </div>
+    <div class="streak-motivation" id="motivation">Noch keine Einträge. Los geht's! 🚗</div>
+  </div>
+</section>
+
+<!-- Main Buttons -->
+<section>
+  <div class="section-title">Ergebnis eintragen</div>
+  <div class="btn-grid">
+    <button class="btn-main btn-pass ripple-host" id="btn-pass" onclick="addEntry(true, event)">
+      <span class="btn-icon">✅</span>
+      <span>Bestanden</span>
+    </button>
+    <button class="btn-main btn-fail ripple-host" id="btn-fail" onclick="addEntry(false, event)">
+      <span class="btn-icon">❌</span>
+      <span>Nicht bestanden</span>
+    </button>
+  </div>
+</section>
+
+<!-- Today Stats -->
+<section>
+  <div class="section-title">Heute</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-num neutral" id="today-total">0</div>
+      <div class="stat-lbl">Gesamt</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num pass" id="today-pass">0</div>
+      <div class="stat-lbl">Bestanden</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num fail" id="today-fail">0</div>
+      <div class="stat-lbl">Nicht best.</div>
+    </div>
+    <div class="stat-card wide">
+      <div class="stat-num pct" id="today-pct">—</div>
+      <div class="stat-lbl">Erfolgsquote heute</div>
+    </div>
+  </div>
+</section>
+
+<!-- All Time Stats -->
+<section>
+  <div class="section-title">Gesamt</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-num neutral" id="all-total">0</div>
+      <div class="stat-lbl">Gesamt</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num pass" id="all-pass">0</div>
+      <div class="stat-lbl">Bestanden</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num fail" id="all-fail">0</div>
+      <div class="stat-lbl">Nicht best.</div>
+    </div>
+    <div class="stat-card wide">
+      <div class="stat-num pct" id="all-pct">—</div>
+      <div class="stat-lbl">Erfolgsquote gesamt</div>
+    </div>
+  </div>
+</section>
+
+<!-- Bar Chart -->
+<section>
+  <div class="section-title">Letzte 7 Tage</div>
+  <div class="chart-wrap">
+    <div class="chart-bars" id="chart-bars"></div>
+  </div>
+</section>
+
+<!-- Action Buttons -->
+<section>
+  <div class="section-title">Aktionen</div>
+  <div class="action-row">
+    <button class="btn-action undo" onclick="undoLast()">↩ Rückgängig</button>
+    <button class="btn-action danger" onclick="resetAll()">🗑 Zurücksetzen</button>
+  </div>
+</section>
+
+<hr>
+
+<!-- History -->
+<section>
+  <div class="section-title">Verlauf</div>
+  <div class="history-list" id="history-list">
+    <div class="empty">Noch keine Einträge.</div>
+  </div>
+</section>
+
+<hr>
+
+<!-- Day Summary -->
+<section>
+  <div class="section-title">Tagesübersicht</div>
+  <div class="day-list" id="day-list">
+    <div class="empty">Noch keine Daten.</div>
+  </div>
+</section>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let entries = [];
+let maxStreak = 0;
+
+function load() {
+  try {
+    const raw = localStorage.getItem('fst_entries');
+    entries = raw ? JSON.parse(raw) : [];
+    const ms = localStorage.getItem('fst_maxStreak');
+    maxStreak = ms ? parseInt(ms) : 0;
+  } catch(e) { entries = []; maxStreak = 0; }
+}
+
+function save() {
+  localStorage.setItem('fst_entries', JSON.stringify(entries));
+  localStorage.setItem('fst_maxStreak', String(maxStreak));
+}
+
+// ── Ripple ─────────────────────────────────────────────
+function addRipple(btn, e) {
+  const rect = btn.getBoundingClientRect();
+  const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+  const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+  const wave = document.createElement('div');
+  wave.className = 'ripple-wave';
+  wave.style.left = x + 'px';
+  wave.style.top = y + 'px';
+  btn.appendChild(wave);
+  setTimeout(() => wave.remove(), 600);
+}
+
+// ── Core Logic ─────────────────────────────────────────
+function todayStr() {
+  const d = new Date();
+  return d.toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' });
+}
+
+function calcCurrentStreak() {
+  let streak = 0;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    if (entries[i].pass) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function calcMaxStreak() {
+  let best = 0, cur = 0;
+  for (const e of entries) {
+    if (e.pass) { cur++; best = Math.max(best, cur); }
+    else cur = 0;
+  }
+  return best;
+}
+
+function calcDayStreak() {
+  const byDay = {};
+  entries.forEach(e => {
+    if (!byDay[e.date]) byDay[e.date] = { pass: false };
+    if (e.pass) byDay[e.date].pass = true;
+  });
+  const days = Object.keys(byDay).sort((a, b) => parseDate(b) - parseDate(a));
+  let streak = 0;
+  const today = todayStr();
+  // Allow today even if no pass yet — skip
+  for (let i = 0; i < days.length; i++) {
+    const day = days[i];
+    if (!byDay[day].pass) {
+      if (i === 0 && day === today) continue; // today might still be ongoing — skip
+      break;
+    }
+    streak++;
+    // Check continuity
+    if (i + 1 < days.length) {
+      const diff = (parseDate(days[i]) - parseDate(days[i+1])) / 86400000;
+      if (diff > 1) break;
+    }
+  }
+  return streak;
+}
+
+function parseDate(dStr) {
+  // dStr: DD.MM.YYYY
+  const [d, m, y] = dStr.split('.').map(Number);
+  return new Date(y, m-1, d).getTime();
+}
+
+function getMotivation(streak, total) {
+  if (total === 0) return "Noch keine Einträge. Los geht's! 🚗";
+  if (streak === 0) return "Nicht aufgeben — beim nächsten Mal klappt's! 💪";
+  if (streak === 1) return "Erste bestandene — weiter so! 🎯";
+  if (streak < 5) return `Stark! ${streak} hintereinander bestanden! 🔥`;
+  if (streak < 10) return `Beeindruckend! ${streak} in Serie! 🚀`;
+  if (streak < 20) return `Unglaublich! ${streak} hintereinander! ⚡`;
+  return `LEGENDÄR! ${streak}-mal hintereinander bestanden! 🏆`;
+}
+
+function addEntry(pass, e) {
+  if (e) { addRipple(e.currentTarget, e); }
+  const now = new Date();
+  entries.push({
+    pass,
+    date: todayStr(),
+    time: now.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit', second:'2-digit' }),
+    ts: now.getTime()
+  });
+  const computed = calcMaxStreak();
+  if (computed > maxStreak) maxStreak = computed;
+  save();
+  render();
+}
+
+function undoLast() {
+  if (!entries.length) return;
+  entries.pop();
+  maxStreak = calcMaxStreak();
+  save();
+  render();
+}
+
+function resetAll() {
+  if (!confirm('Wirklich ALLE Daten löschen? Diese Aktion kann nicht rückgängig gemacht werden.')) return;
+  entries = [];
+  maxStreak = 0;
+  save();
+  render();
+}
+
+// ── Render ─────────────────────────────────────────────
+function render() {
+  const today = todayStr();
+  const todayEntries = entries.filter(e => e.date === today);
+  const todayPass = todayEntries.filter(e => e.pass).length;
+  const todayFail = todayEntries.length - todayPass;
+  const allPass = entries.filter(e => e.pass).length;
+  const allFail = entries.length - allPass;
+
+  const curStreak = calcCurrentStreak();
+  const dayStreak = calcDayStreak();
+
+  // Streaks
+  el('cur-streak').textContent = curStreak;
+  el('max-streak').textContent = maxStreak;
+  el('day-streak').textContent = dayStreak;
+
+  // Last result
+  if (entries.length) {
+    const last = entries[entries.length - 1];
+    const mini = el('last-result-mini');
+    mini.textContent = last.pass ? '✅' : '❌';
+    mini.style.color = last.pass ? 'var(--pass)' : 'var(--fail)';
+  } else {
+    el('last-result-mini').textContent = '—';
+    el('last-result-mini').style.color = 'var(--text-dim)';
+  }
+
+  // Motivation
+  el('motivation').textContent = getMotivation(curStreak, entries.length);
+
+  // Today stats
+  el('today-total').textContent = todayEntries.length;
+  el('today-pass').textContent = todayPass;
+  el('today-fail').textContent = todayFail;
+  el('today-pct').textContent = todayEntries.length ? Math.round(todayPass / todayEntries.length * 100) + '%' : '—';
+
+  // All stats
+  el('all-total').textContent = entries.length;
+  el('all-pass').textContent = allPass;
+  el('all-fail').textContent = allFail;
+  el('all-pct').textContent = entries.length ? Math.round(allPass / entries.length * 100) + '%' : '—';
+
+  renderChart();
+  renderHistory();
+  renderDays();
+}
+
+function el(id) { return document.getElementById(id); }
+
+function renderChart() {
+  const bars = el('chart-bars');
+  bars.innerHTML = '';
+
+  const days7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days7.push(d.toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' }));
+  }
+
+  const byDay = {};
+  entries.forEach(e => {
+    if (!byDay[e.date]) byDay[e.date] = { pass: 0, fail: 0 };
+    if (e.pass) byDay[e.date].pass++; else byDay[e.date].fail++;
+  });
+
+  const maxCount = Math.max(1, ...days7.map(d => byDay[d] ? byDay[d].pass + byDay[d].fail : 0));
+
+  days7.forEach(d => {
+    const data = byDay[d] || { pass: 0, fail: 0 };
+    const total = data.pass + data.fail;
+    const heightPct = total ? Math.max(8, (total / maxCount) * 100) : 4;
+    const hasFail = data.fail > 0;
+
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+
+    const inner = document.createElement('div');
+    inner.className = 'bar-inner' + (hasFail ? ' has-fail' : '');
+    inner.style.height = heightPct + '%';
+    inner.title = `${d}: ${total} gesamt, ${data.pass} best., ${data.fail} nicht`;
+
+    const label = document.createElement('div');
+    label.className = 'bar-date';
+    label.textContent = d.slice(0,5);
+
+    const count = document.createElement('div');
+    count.className = 'bar-count';
+    count.textContent = total || '';
+
+    col.appendChild(count);
+    col.appendChild(inner);
+    col.appendChild(label);
+    bars.appendChild(col);
+  });
+}
+
+function renderHistory() {
+  const list = el('history-list');
+  if (!entries.length) {
+    list.innerHTML = '<div class="empty">Noch keine Einträge.</div>';
+    return;
+  }
+  const reversed = [...entries].reverse();
+  list.innerHTML = reversed.map((e, i) => {
+    const idx = entries.length - i;
+    return `<div class="hist-item ${e.pass ? 'pass' : 'fail'}">
+      <div class="hist-dot"></div>
+      <div class="hist-info">
+        <div class="hist-status">${e.pass ? '✅ Bestanden' : '❌ Nicht bestanden'}</div>
+        <div class="hist-dt">${e.date} · ${e.time}</div>
+      </div>
+      <div class="hist-idx">#${idx}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderDays() {
+  const list = el('day-list');
+  const byDay = {};
+  entries.forEach(e => {
+    if (!byDay[e.date]) byDay[e.date] = { pass: 0, fail: 0 };
+    if (e.pass) byDay[e.date].pass++; else byDay[e.date].fail++;
+  });
+  const days = Object.keys(byDay).sort((a, b) => parseDate(b) - parseDate(a));
+  if (!days.length) {
+    list.innerHTML = '<div class="empty">Noch keine Daten.</div>';
+    return;
+  }
+  list.innerHTML = days.map(d => {
+    const data = byDay[d];
+    const total = data.pass + data.fail;
+    return `<div class="day-item">
+      <div class="day-date">${d}</div>
+      <div class="day-chip total">${total}</div>
+      <div class="day-chip pass">✓ ${data.pass}</div>
+      <div class="day-chip fail">✗ ${data.fail}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Init ───────────────────────────────────────────────
+load();
+render();
+</script>
+</body>
+</html>
